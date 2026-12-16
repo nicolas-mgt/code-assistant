@@ -1,5 +1,6 @@
 {
   "config-version": 8,
+  "models": {"catalog": "https://raw.githubusercontent.com/router-for-me/models/983ba23caef2808e1df642d3b0022885c7a52b2f/models.json"},
   "server": {"host": "", "port": 8317},
   "management": {"allow-remote": false, "secret-key": "", "disable-control-panel": true},
   "access": {"api-keys": []},
@@ -15,7 +16,7 @@
         {
           "models": [
             {
-              "name": "gpt-6-astra",
+              "name": "gpt-6.3-astra",
               "protocol": "codex",
               "match": [{"reasoning.effort": "none"}]
             }

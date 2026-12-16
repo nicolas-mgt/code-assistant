@@ -1,6 +1,6 @@
 # Code Assistant — pełna konfiguracja maszyny developerskiej
 
-Stan instrukcji: **14 października 2026 r.** System lokalny: **macOS**. Instrukcja odpowiada konfiguracji wdrożonej w tym repozytorium, z dwoma profilami Zeda, lokalnym Caddy i bramką na k3s.
+Konfiguracja bazowa z **14 października 2026 r.** Model zaktualizowano **16 grudnia 2026 r.** System lokalny: **macOS**. Instrukcja odpowiada konfiguracji wdrożonej w tym repozytorium, z dwoma profilami Zeda, lokalnym Caddy i bramką na k3s.
 
 ## 1. Co otrzymasz
 
@@ -11,7 +11,7 @@ Po zakończeniu konfiguracji w natywnym agencie Zeda będą dostępne dwa modele
 | `assistant-network` | `AI Gateway Network` | `http://127.0.0.1:8319` | HTTPS bezpośrednio do `192.168.1.150:443` |
 | `assistant-remote` | `AI Gateway Remote` | `http://127.0.0.1:8318` | HTTPS do `home.mmgt.dev:443`, z rozwiązywaniem DNS |
 
-Domyślny jest `assistant-network`. Oba profile używają tego samego konta na serwerze, tego samego klucza naszej bramki i tego samego modelu **GPT-6 Astra**, udostępnionego przez backend pod aliasem **`assistant`**. W Zedzie włączone są **Thinking + High** oraz automatyczne zezwalanie na narzędzia.
+Domyślny jest `assistant-network`. Oba profile używają tego samego konta na serwerze, tego samego klucza naszej bramki i tego samego modelu **GPT-6.3 Astra**, udostępnionego przez backend pod aliasem **`assistant`**. W Zedzie włączone są **Thinking + High** oraz automatyczne zezwalanie na narzędzia.
 
 Nazwy `assistant-network` i `assistant-remote` są nazwami wyświetlanymi. W żądaniach API oba profile wysyłają `model: assistant`. Różnicę w trasie sieciowej wyznacza lokalny port Caddy, a nie nazwa modelu wysłana do serwera.
 
@@ -418,7 +418,7 @@ Nie dodawaj `/v1`, `/ca`, `/responses` ani `/models` do `api_url`. Zed sam dopis
 | `effort: high` | Poziom wybrany dla domyślnego agenta |
 | `thinking_display: always_collapsed` | Tylko sposób pokazywania bloków myślenia; nie wyłącza reasoning |
 
-Limity 1 050 000 kontekstu i 128 000 wyjścia wpisano dla wybranego modelu na podstawie [specyfikacji GPT-6 Astra](https://developers.openai.com/api/docs/models/gpt-6-astra). Nie są gwarancją, że każde konto lub pośrednik dopuści żądanie o maksymalnym rozmiarze. Przy zmianie modelu trzeba zweryfikować jego parametry.
+Limity 1 050 000 kontekstu i 128 000 wyjścia wpisano dla wybranego modelu na podstawie [specyfikacji GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra). Nie są gwarancją, że każde konto lub pośrednik dopuści żądanie o maksymalnym rozmiarze. Przy zmianie modelu trzeba zweryfikować jego parametry.
 
 ### 7.5. Thinking: potrzebne są oba ustawienia
 
@@ -434,9 +434,9 @@ W już otwartej rozmowie sprawdź dolny pasek:
 
 Istniejące rozmowy mogą zachowywać własny wybór Thinking/modelu mimo zmiany ustawień domyślnych. Nowa rozmowa powinna od razu pokazywać High. Ta różnica spowodowała błąd `none` podczas pierwszej konfiguracji i została uwzględniona powyżej.
 
-**Automatyczne tytuły rozmów:** Zed 1.23.3 wysyła osobne żądanie tytułu z wyłączonym Thinking, niezależnie od High w rozmowie. Dlatego w `config/gateway.json` jest warunkowa reguła `requests.payload.override`: wyłącznie dla `gpt-6-astra` zamienia `reasoning.effort: none` na `low`. Zachowuje jawnie wybrane `high`, `xhigh` i pozostałe wartości. Dotyczy każdego żądania Astry z `none`, nie tylko tytułów. Nie trzeba dodawać drugiego modelu ani ustawiać `agent.thread_summary_model`.
+**Automatyczne tytuły rozmów:** Zed 1.23.3 wysyła osobne żądanie tytułu z wyłączonym Thinking, niezależnie od High w rozmowie. Dlatego w `config/gateway.json` jest warunkowa reguła `requests.payload.override`: wyłącznie dla `gpt-6.3-astra` zamienia `reasoning.effort: none` na `low`. Zachowuje jawnie wybrane `high`, `xhigh` i pozostałe wartości. Dotyczy każdego żądania Astry z `none`, nie tylko tytułów. Nie trzeba dodawać drugiego modelu ani ustawiać `agent.thread_summary_model`.
 
-Nowy bootstrap zapisuje tę regułę z szablonu. Na istniejącym serwerze aktualizuje ją `make configure MODEL=gpt-6-astra CONTEXT=1050000 OUTPUT=128000`; sam `make deploy` nie aktualizuje zawartości istniejącego sekretu konfiguracji. Reguła działa dla Network i Remote, bez zmian na pozostałych Macach.
+Nowy bootstrap zapisuje tę regułę z szablonu. Na istniejącym serwerze aktualizuje ją `make configure MODEL=gpt-6.3-astra CONTEXT=1050000 OUTPUT=128000`; sam `make deploy` nie aktualizuje zawartości istniejącego sekretu konfiguracji. Reguła działa dla Network i Remote, bez zmian na pozostałych Macach.
 
 ### 7.6. Full auto
 
@@ -848,13 +848,15 @@ Po zalogowaniu:
 make models
 ```
 
-Sprawdź dostępność konkretnego modelu. Dla wybranego w tej konfiguracji `gpt-6-astra`:
+Wbudowany katalog CLIProxyAPI v8.0.28 nie zawiera `gpt-6.3-astra`. Pole `models.catalog` w `config/gateway.json` wskazuje przypiętą wersję katalogu, którą bramka pobiera z GitHuba przy starcie. Nowy bootstrap zapisuje ten adres w konfiguracji. Na starszym wdrożeniu przed wyborem modelu trzeba przenieść pole `models.catalog` do istniejącej konfiguracji w `Secret/ai-gateway-config` i zrestartować Deployment `ai-gateway`.
+
+Gdy w katalogu pojawi się `gpt-6.3-astra`, wybierz model poleceniem `make configure`.
 
 ```sh
-make configure MODEL=gpt-6-astra CONTEXT=1050000 OUTPUT=128000
+make configure MODEL=gpt-6.3-astra CONTEXT=1050000 OUTPUT=128000
 ```
 
-Polecenie ustawia na serwerze mapowanie `assistant` → `gpt-6-astra`, zapisuje metadane klienta, synchronizuje reguły `requests.payload` z `config/gateway.json` i restartuje Deployment. Nie wybiera automatycznie najnowszego modelu. Zmiana dotyczy **obu profili i wszystkich klientów tej bramki**.
+Polecenie ustawia na serwerze mapowanie `assistant` → `gpt-6.3-astra`, zapisuje metadane klienta, synchronizuje reguły `requests.payload` z `config/gateway.json` i restartuje Deployment. Nie wybiera automatycznie najnowszego modelu. Zmiana dotyczy **obu profili i wszystkich klientów tej bramki**.
 
 Następnie:
 
@@ -913,7 +915,7 @@ Nie kopiuj katalogu OAuth na nowy komputer. Nowy klient potrzebuje własnej konf
 
 ## 14. Rozwiązywanie problemów
 
-### `Unsupported value: 'none' ... gpt-6-astra`
+### `Unsupported value: 'none' ... gpt-6.3-astra`
 
 Włącz Thinking w bieżącej rozmowie i wybierz High. Sprawdź wszystkie trzy elementy: `reasoning_effort: high` w modelu, `enable_thinking: true` oraz `effort: high` w `agent.default_model`. `thinking_display` wpływa tylko na wygląd bloków, nie na tryb modelu. Jeśli serwer ma już regułę `none` → `low`, taki błąd nie powinien występować dla Astry; sprawdź zastosowanie konfiguracji opisane poniżej.
 
@@ -924,7 +926,7 @@ Odpowiedź agenta może działać poprawnie, a osobne żądanie tytułu nadal ko
 Po pobraniu aktualnego repozytorium administrator istniejącej bramki wykonuje:
 
 ```sh
-make configure MODEL=gpt-6-astra CONTEXT=1050000 OUTPUT=128000
+make configure MODEL=gpt-6.3-astra CONTEXT=1050000 OUTPUT=128000
 ```
 
 Nie wymaga to budowania obrazu ani ponownego logowania ChatGPT. Sprawdź nową rozmowę w Zedzie: powinna otrzymać automatyczny tytuł, a normalna odpowiedź nadal używać High. Samo przełączanie Thinking w starej rozmowie nie naprawia mechanizmu tytułów.
